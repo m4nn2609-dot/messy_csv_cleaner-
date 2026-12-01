@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messy CSV Cleaner</title>
+<style>
+:root{--bg:#f2f4f8;--surface:#fff;--ink:#17202f;--muted:#5d6879;--line:#d9dee7;--accent:#2f46c9;--accent-ink:#fff;
+--add:#0d7a4e;--add-bg:#e2f5ea;--del:#b3261e;--del-bg:#fbe7e5;--warn:#8a5a00;--warn-bg:#fff0cf}
+@media(prefers-color-scheme:dark){:root{--bg:#131824;--surface:#1b2232;--ink:#e8ecf4;--muted:#9aa5b8;--line:#2f384b;--accent:#8c9cff;--accent-ink:#10163a;
+--add:#6fdba5;--add-bg:#12362a;--del:#ff9d95;--del-bg:#3d1c1a;--warn:#ffcf70;--warn-bg:#3b2d0c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}
+.lead{color:var(--muted);margin:0 0 22px;max-width:60ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.top{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+#drop{border:2px dashed var(--line);border-radius:8px;padding:26px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--accent);background:var(--bg);outline:none}
+#drop strong{display:block;font-size:16px}
+#drop span{color:var(--muted);font-size:13px}
+#fname{margin-top:8px;font-size:13px;color:var(--accent);font-weight:600;word-break:break-all}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:600;margin-bottom:6px;padding:0}
+label.opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}
+.hint{color:var(--muted);font-size:13px;margin:8px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:inherit;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible,input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+#err{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--del-bg);color:var(--del);font-weight:600}
+#out{display:none;margin-top:22px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-width:130px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{color:var(--muted);font-size:13px}
+.stat.review{background:var(--warn-bg);border-color:transparent}.stat.review b{color:var(--warn)}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
+.tabs{display:flex;gap:4px}
+.tabs button{border-radius:7px 7px 0 0}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{padding:3px 10px;border-radius:99px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--surface);z-index:1;box-shadow:0 1px 0 var(--line)}
+td.m,.m{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-word}
+.b{background:var(--del-bg);color:var(--del);text-decoration:line-through;padding:1px 4px;border-radius:4px}
+.a{background:var(--add-bg);color:var(--add);padding:1px 4px;border-radius:4px}
+.t{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);white-space:nowrap}
+.t.review{background:var(--warn-bg);color:var(--warn);font-weight:600}
+td.note{color:var(--muted);min-width:220px}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.flag td{background:var(--warn-bg)}
+details.panel{margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;margin-top:12px}
+.grid label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.grid label.row{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+select,input[type=range]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px}
+input[type=range]{padding:0}
+#cols table{font-size:13px}#cols td,#cols th{padding:5px 8px}
+.src{color:var(--muted);font-size:12px}
+.how ol{margin:8px 0 0;padding-left:20px}.how li{margin:4px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Messy CSV Cleaner</h1>
+  <p class="lead">Upload a CSV. Get back a cleaned file and a report that lists every single change, so nothing is altered silently.</p>
+
+  <div class="top">
+    <div class="panel">
+      <div id="drop" tabindex="0" role="button" aria-label="Choose a CSV file">
+        <strong>Drop a CSV here, or click to choose one</strong>
+        <span>Dates, phones, names, duplicates and blank rows are fixed automatically</span>
+        <div id="fname"></div>
+      </div>
+      <input type="file" id="file" accept=".csv,text/csv,.txt" hidden>
+    </div>
+    <div class="panel">
+      <fieldset>
+        <legend>Ambiguous dates like 03/04/2026</legend>
+        <label class="opt"><input type="radio" name="df" value="true" checked><span>Day first (DD/MM/YYYY) - 3 April 2026</span></label>
+        <label class="opt"><input type="radio" name="df" value="false"><span>Month first (MM/DD/YYYY) - 4 March 2026</span></label>
+      </fieldset>
+      <p class="hint">If other dates in the same column prove the order (like 13/04/2026), that order wins. Anything still unclear is flagged for review.</p>
+      <div class="btns">
+        <button class="primary" id="run" disabled>Clean file</button>
+        <button id="sample">Try sample data</button>
+      </div>
+    </div>
+  </div>
+
+  <details class="panel" id="rules">
+    <summary>Customise the rules</summary>
+    <p class="hint">Every rule below is a setting, so a new requirement is one click and a re-run. Nothing is hardcoded to a sample file.</p>
+    <div class="grid">
+      <label>Date output format
+        <select id="o-datefmt"><option value="iso">YYYY-MM-DD</option><option value="dmy">DD/MM/YYYY</option><option value="dmy_dash">DD-MM-YYYY</option><option value="dmony">DD Mon YYYY</option><option value="mdy">MM/DD/YYYY</option></select></label>
+      <label>Phone output format
+        <select id="o-phone"><option value="spaced">+91 98765 43210</option><option value="compact">+919876543210</option><option value="dashed">+91-98765-43210</option><option value="plain10">9876543210 (10 digits)</option></select></label>
+      <label>Name capitalisation
+        <select id="o-name"><option value="title">Title Case</option><option value="upper">UPPER CASE</option><option value="lower">lower case</option><option value="keep">Keep as typed</option></select></label>
+      <label>Other text columns
+        <select id="o-text"><option value="keep">Keep as typed</option><option value="title">Title Case</option><option value="upper">UPPER CASE</option><option value="lower">lower case</option></select></label>
+      <label>Placeholders (N/A, null, -)
+        <select id="o-ph"><option value="typed">Blank them in name/phone/date/email</option><option value="all">Blank them in every column</option><option value="off">Leave them</option></select></label>
+      <label>Invalid phone / date / email
+        <select id="o-inv"><option value="keep">Keep and flag for review</option><option value="blank">Clear the value</option><option value="drop">Remove the whole row</option></select></label>
+      <label class="row"><input type="checkbox" id="o-merge" checked> Merge similar spellings of names</label>
+      <label>Similarity needed: <b id="thr-v">88%</b>
+        <input type="range" id="o-thr" min="70" max="99" value="88"></label>
+      <label class="row"><input type="checkbox" id="o-dedupe" checked> Remove duplicate rows</label>
+    </div>
+    <p class="hint">Excel can mangle numbers that start with +. If you plan to open the file in Excel, use the 10-digit phone format.</p>
+    <div class="btns"><button class="primary" id="rerun" disabled>Apply and re-run</button></div>
+  </details>
+
+  <details class="panel how">
+    <summary>How it works</summary>
+    <ol>
+      <li><b>Read:</b> detect encoding (UTF-8 or Windows-1252) and the delimiter (, ; tab |). Blank rows are removed and logged.</li>
+      <li><b>Detect column types</b> from the header words first, then from the values themselves (so a column called "Reach me" full of emails is still treated as email). You can override any column after a run.</li>
+      <li><b>Dates:</b> parsed with explicit patterns (no guessing library). For a/b/yyyy, if any value in the column has a part above 12, that proves DD/MM or MM/DD for the whole column. Otherwise your chosen order is used and the row is flagged as ambiguous with both readings shown. Excel serial numbers, times and weekdays are handled.</li>
+      <li><b>Phones:</b> strip punctuation, extensions and labels, then remove 0, 91, +91, 0091 and 091 prefixes. A valid Indian mobile has 10 digits starting with 6 to 9. Several numbers in one cell: the first valid one is kept.</li>
+      <li><b>Names:</b> tidy spacing and punctuation, apply your capitalisation. Names with the same first letter, same word count and similarity above your threshold are merged into the most frequent spelling (difflib ratio).</li>
+      <li><b>Duplicates</b> are found after cleaning, so "PRIYA SHARMA / 9876543210" and "priya sharma / +91 98765 43210" match. A serial-number column is ignored.</li>
+      <li><b>Report:</b> every change is logged with its CSV row, column, before, after and the reason. Nothing is changed silently.</li>
+    </ol>
+  </details>
+  <div id="err" role="alert"></div>
+
+  <section id="out" aria-live="polite">
+    <div class="stats" id="stats"></div>
+    <details class="panel" id="colbox" style="margin:0 0 14px">
+      <summary>Columns: detected types and per-column rules</summary>
+      <p class="hint">Wrong guess? Change the type, tick "must be filled" to remove rows where it is empty, or choose which columns decide a duplicate. Then press Apply and re-run.</p>
+      <div class="wrap" id="cols" style="margin-top:10px"></div>
+      <div class="btns"><button class="primary" id="rerun2">Apply and re-run</button></div>
+    </details>
+    <div class="bar">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-report" aria-selected="true">Change report</button>
+        <button role="tab" id="tab-data" aria-selected="false">Cleaned data</button>
+      </div>
+      <div class="btns" style="margin:0">
+        <button class="primary" id="dl-csv">Download cleaned CSV</button>
+        <button id="dl-rep">Download change report</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="wrap" id="view"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABELS = {whitespace:"Spaces trimmed",name_format:"Name format",name_spelling:"Spelling merged",phone_format:"Phone format",
+  phone_invalid:"Invalid phone",date_format:"Date format",date_ambiguous:"Ambiguous date",date_invalid:"Invalid date",
+  email_format:"Email format",email_invalid:"Invalid email",placeholder_blank:"Placeholder blanked",
+  blank_row_removed:"Blank row removed",duplicate_removed:"Duplicate removed",row_length:"Row length fixed",text_format:"Text case",row_removed:"Row removed"};
+const REVIEW = new Set(["date_ambiguous","date_invalid","phone_invalid","email_invalid"]);
+let file = null, data = null, tab = "report", filter = null;
+const SERIAL = new Set(["id","#","sr","sr no","sr.no","s.no","sno","sl no","serial","index","row"]);
+let overrides = {}, required = new Set(), dedupeOff = null, dedupeTouched = false;
+
+function showErr(m){ const e=$("err"); e.textContent=m; e.style.display=m?"block":"none"; }
+function setFile(f){ file=f; $("fname").textContent=f?f.name:""; $("run").disabled=!f; showErr(""); }
+
+$("drop").onclick = () => $("file").click();
+$("drop").onkeydown = e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("file").click(); } };
+$("file").onchange = e => { if(e.target.files[0]) setFile(e.target.files[0]); };
+["dragover","dragenter"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => { if(e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]); });
+
+$("sample").onclick = async () => {
+  try {
+    const r = await (await fetch("/api/sample")).json();
+    setFile(new File([r.text], r.filename, {type:"text/csv"}));
+    run();
+  } catch(e){ showErr("Could not load the sample. Is the server running?"); }
+};
+$("run").onclick = () => { overrides = {}; required = new Set(); dedupeOff = null; dedupeTouched = false; run(); };
+$("rerun").onclick = run; $("rerun2").onclick = run;
+$("o-thr").oninput = e => $("thr-v").textContent = e.target.value + "%";
+function getOpts(){
+  const o = {dayfirst: document.querySelector('input[name=df]:checked').value === "true",
+    date_format: $("o-datefmt").value, phone_format: $("o-phone").value, name_case: $("o-name").value,
+    text_case: $("o-text").value, placeholders: $("o-ph").value, invalid_action: $("o-inv").value,
+    name_merge: $("o-merge").checked, name_threshold: $("o-thr").value / 100, dedupe: $("o-dedupe").checked,
+    col_types: overrides, required: [...required]};
+  if (dedupeTouched && data) o.dedupe_cols = data.headers.filter(h => !dedupeOff.has(h));
+  return o;
+}
+function renderCols(){
+  if (dedupeOff === null) dedupeOff = new Set(data.headers.filter(h => SERIAL.has(h.toLowerCase())));
+  const SRC = {header:"from header", values:"from values", manual:"set by you", none:"plain text"};
+  const T = [["text","Plain text"],["name","Name"],["phone","Phone"],["date","Date"],["email","Email"]];
+  $("cols").innerHTML = `<table><thead><tr><th>Column</th><th>Type</th><th>Must be filled</th><th>Counts for duplicates</th></tr></thead><tbody>` +
+    data.headers.map((h,i) => { const k = data.kinds[i] || "text";
+      return `<tr><td>${esc(h)}</td><td><select data-h="${esc(h)}" class="ct">${T.map(([v,l]) => `<option value="${v}" ${v===k?"selected":""}>${l}</option>`).join("")}</select> <span class="src">${SRC[data.kind_sources[i]]}</span></td>
+      <td><input type="checkbox" class="rq" data-h="${esc(h)}" ${required.has(h)?"checked":""}></td>
+      <td><input type="checkbox" class="dd" data-h="${esc(h)}" ${dedupeOff.has(h)?"":"checked"}></td></tr>`; }).join("") + "</tbody></table>";
+  $("cols").querySelectorAll(".ct").forEach(s => s.onchange = () => { overrides[s.dataset.h] = s.value; });
+  $("cols").querySelectorAll(".rq").forEach(c => c.onchange = () => { c.checked ? required.add(c.dataset.h) : required.delete(c.dataset.h); });
+  $("cols").querySelectorAll(".dd").forEach(c => c.onchange = () => { dedupeTouched = true; c.checked ? dedupeOff.delete(c.dataset.h) : dedupeOff.add(c.dataset.h); });
+}
+
+async function run(){
+  if(!file) return;
+  $("run").disabled = true; $("run").textContent = "Cleaning...";
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("options", JSON.stringify(getOpts()));
+  try {
+    const res = await fetch("/api/clean", {method:"POST", body:fd});
+    const j = await res.json();
+    if(!res.ok) throw new Error(j.error || "Something went wrong.");
+    data = j; tab = "report"; filter = null; showErr(""); render(); $("rerun").disabled = false;
+  } catch(e){ showErr(e.message); $("out").style.display="none"; }
+  $("run").disabled = false; $("run").textContent = "Clean file"; $("rerun").disabled = !data;
+}
+
+function render(){
+  const s = data.summary;
+  $("out").style.display = "block";
+  $("stats").innerHTML =
+    `<div class="stat"><b>${s.rows_in}</b><span>rows in</span></div>
+     <div class="stat"><b>${s.rows_out}</b><span>rows out</span></div>
+     <div class="stat"><b>${s.total_changes}</b><span>changes logged</span></div>
+     <div class="stat ${s.needs_review?"review":""}"><b>${s.needs_review}</b><span>need your review</span></div>`;
+  $("tab-report").setAttribute("aria-selected", tab==="report");
+  $("tab-data").setAttribute("aria-selected", tab==="data");
+  renderCols(); renderChips(); renderView();
+}
+
+function renderChips(){
+  const c = $("chips");
+  if(tab!=="report"){ c.innerHTML=""; return; }
+  c.innerHTML = "";
+  const types = Object.entries(data.summary.by_type);
+  const mk = (label, key, n) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = `${label} (${n})`;
+    b.setAttribute("aria-pressed", filter===key);
+    b.onclick = () => { filter = key; renderChips(); renderView(); };
+    c.appendChild(b);
+  };
+  mk("All", null, data.summary.total_changes);
+  types.forEach(([t,n]) => mk(LABELS[t]||t, t, n));
+}
+
+function renderView(){
+  const v = $("view");
+  if(tab==="report"){
+    const rows = data.report.filter(e => !filter || e.type===filter);
+    if(!rows.length){ v.innerHTML = '<div class="empty">No changes were needed. This file was already clean.</div>'; return; }
+    v.innerHTML = `<table><thead><tr><th>CSV row</th><th>Column</th><th>Change</th><th>Before</th><th>After</th><th>Why</th></tr></thead><tbody>` +
+      rows.map(e => `<tr><td>${esc(e.row)}</td><td>${esc(e.column)}</td>
+        <td><span class="t ${REVIEW.has(e.type)?"review":""}">${esc(LABELS[e.type]||e.type)}</span></td>
+        <td class="m">${e.before!==""?`<span class="b">${esc(e.before)}</span>`:""}</td>
+        <td class="m">${e.after!==""?`<span class="a">${esc(e.after)}</span>`:(e.before!==""?"<em>(blank)</em>":"")}</td>
+        <td class="note">${esc(e.note)}</td></tr>`).join("") + "</tbody></table>";
+  } else {
+    const flagged = new Set(data.report.filter(e => REVIEW.has(e.type)).map(e => e.row));
+    v.innerHTML = `<table><thead><tr><th>CSV row</th>${data.headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+      data.rows.map((r,i) => `<tr class="${flagged.has(data.row_numbers[i])?"flag":""}"><td>${data.row_numbers[i]}</td>${r.map(c=>`<td class="m">${esc(c)}</td>`).join("")}</tr>`).join("") +
+      "</tbody></table>";
+  }
+}
+
+$("tab-report").onclick = () => { tab="report"; render(); };
+$("tab-data").onclick = () => { tab="data"; render(); };
+
+function download(name, text){
+  const blob = new Blob(["\ufeff"+text], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const base = () => (file && file.name.replace(/\.[^.]+$/, "")) || "data";
+$("dl-csv").onclick = () => data && download(base()+"_cleaned.csv", data.cleaned_csv);
+$("dl-rep").onclick = () => data && download(base()+"_change_report.csv", data.report_csv);
+</script>
+</body>
+</html>
