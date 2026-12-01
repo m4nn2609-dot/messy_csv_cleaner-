@@ -18,3 +18,17 @@ Duplicates -> after cleaning. Every change is logged with row, column, before, a
 ## Known limits
 Phone validation is Indian-mobile specific. Spelling merge can join genuinely different but similar names;
 each merge is logged with its similarity so it can be checked.
+
+
+
+#All the prompts used:
+i am in a hackathon for making this in 30 min 
+please do this without any mistakes
+please make full stack
+
+check if these are in the csv cleaner or not ?
+if not please just add them
+
+generate a messy data
+
+explain what you have done for the evaluation round interview
