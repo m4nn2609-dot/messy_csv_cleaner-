@@ -21,7 +21,7 @@ each merge is logged with its similarity so it can be checked.
 
 
 
-#All the prompts used:
+## All the prompts used:
 i am in a hackathon for making this in 30 min 
 please do this without any mistakes
 please make full stack
