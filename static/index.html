@@ -5,80 +5,123 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Messy CSV Cleaner</title>
 <style>
-:root{--bg:#f2f4f8;--surface:#fff;--ink:#17202f;--muted:#5d6879;--line:#d9dee7;--accent:#2f46c9;--accent-ink:#fff;
---add:#0d7a4e;--add-bg:#e2f5ea;--del:#b3261e;--del-bg:#fbe7e5;--warn:#8a5a00;--warn-bg:#fff0cf}
-@media(prefers-color-scheme:dark){:root{--bg:#131824;--surface:#1b2232;--ink:#e8ecf4;--muted:#9aa5b8;--line:#2f384b;--accent:#8c9cff;--accent-ink:#10163a;
---add:#6fdba5;--add-bg:#12362a;--del:#ff9d95;--del-bg:#3d1c1a;--warn:#ffcf70;--warn-bg:#3b2d0c}}
+:root{--bg:#f4f6fc;--surface:#fff;--ink:#0f1b3d;--muted:#5b6785;--line:#e1e6f3;--accent:#5b5bf0;--accent2:#2f8cff;--accent-ink:#fff;
+--add:#0b8a63;--add-bg:#dcf7ec;--del:#d63a5a;--del-bg:#fde6ea;--warn:#9a6200;--warn-bg:#fff0cc;
+--shadow:0 1px 2px rgba(15,27,61,.06),0 14px 34px -14px rgba(52,60,150,.25)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--surface:#141b33;--ink:#e9edfb;--muted:#9aa6c8;--line:#26304f;--accent:#8b8bff;--accent2:#5aa5ff;--accent-ink:#0b1020;
+--add:#5de0b2;--add-bg:#0f3a2e;--del:#ff8fa5;--del-bg:#40182a;--warn:#ffd36e;--warn-bg:#3b2c0a;--shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -14px rgba(0,0,0,.6)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
-h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}
-.lead{color:var(--muted);margin:0 0 22px;max-width:60ch}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
-.top{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
-@media(max-width:760px){.top{grid-template-columns:1fr}}
-#drop{border:2px dashed var(--line);border-radius:8px;padding:26px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
-#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--accent);background:var(--bg);outline:none}
-#drop strong{display:block;font-size:16px}
-#drop span{color:var(--muted);font-size:13px}
-#fname{margin-top:8px;font-size:13px;color:var(--accent);font-weight:600;word-break:break-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.hero{background:radial-gradient(900px 420px at 85% -10%,rgba(91,91,240,.55),transparent 60%),radial-gradient(700px 380px at 0% 110%,rgba(47,140,255,.35),transparent 60%),#0c1533;color:#fff;padding:26px 18px 110px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 85%);-webkit-mask-image:linear-gradient(#000,transparent 85%)}
+.hero-in{max-width:1120px;margin:0 auto;position:relative;display:grid;grid-template-columns:1.15fr 1fr;gap:34px;align-items:center}
+@media(max-width:860px){.hero-in{grid-template-columns:1fr}}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:30px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#7b7bff,#2f8cff);display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(91,91,240,.8)}
+h1{font-size:clamp(34px,5.2vw,58px);line-height:1.04;margin:0 0 16px;letter-spacing:-.03em;font-weight:800}
+h1 em{font-style:normal;background:linear-gradient(90deg,#9aa8ff,#5de0b2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:#b9c4ea;font-size:17px;max-width:48ch;margin:0 0 22px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills span{padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);font-size:13px;color:#dfe6ff}
+.morph{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px;backdrop-filter:blur(6px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.mrow{display:grid;grid-template-columns:1.1fr 1.2fr 1fr;gap:10px;padding:11px 8px;border-bottom:1px solid rgba(255,255,255,.1);font:13px ui-monospace,Consolas,Menlo,monospace}
+.mrow.head{font:600 12px "Segoe UI",system-ui,sans-serif;color:#9fb0e8}
+.mrow:last-of-type{border-bottom:0}
+.sw{position:relative;display:block;height:1.5em}
+.sw i,.sw b{position:absolute;left:0;top:0;white-space:nowrap;font-style:normal;font-weight:500;padding:0 5px;border-radius:5px}
+.sw i{background:rgba(255,95,125,.2);color:#ff9db1;text-decoration:line-through;animation:m1 7s infinite}
+.sw b{background:rgba(93,224,178,.2);color:#6fe8bd;animation:m2 7s infinite}
+.mrow:nth-child(3) .sw i,.mrow:nth-child(3) .sw b{animation-delay:.25s}.mrow:nth-child(4) .sw i,.mrow:nth-child(4) .sw b{animation-delay:.5s}
+@keyframes m1{0%,38%{opacity:1;transform:none}48%,92%{opacity:0;transform:translateY(-7px)}100%{opacity:1}}
+@keyframes m2{0%,38%{opacity:0;transform:translateY(7px)}48%,92%{opacity:1;transform:none}100%{opacity:0}}
+.mfoot{margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(93,224,178,.14);color:#8ff0cc;font-size:13px}
+main{max-width:1120px;margin:-70px auto 0;padding:0 18px 70px;position:relative}
+.card,.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.panel{padding:20px}
+.top{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+@media(max-width:820px){.top{grid-template-columns:1fr}}
+#drop{height:100%;min-height:190px;border:2px dashed #b9c0ee;border-radius:12px;padding:26px 14px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:.2s;background:linear-gradient(180deg,transparent,rgba(91,91,240,.05))}
+#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--accent);background:rgba(91,91,240,.09);transform:translateY(-2px);outline:none}
+#drop svg{margin-bottom:6px;color:var(--accent)}
+#drop strong{font-size:17px}#drop span{color:var(--muted);font-size:13px}
+#fname{margin-top:8px;font-size:13px;color:var(--accent);font-weight:700;word-break:break-all}
 fieldset{border:0;padding:0;margin:0}
-legend{font-weight:600;margin-bottom:6px;padding:0}
-label.opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}
-.hint{color:var(--muted);font-size:13px;margin:8px 0 0}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-button{font:inherit;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;cursor:pointer}
-button:hover:not(:disabled){border-color:var(--accent)}
-button:focus-visible,input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-button:disabled{opacity:.5;cursor:not-allowed}
-#err{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--del-bg);color:var(--del);font-weight:600}
-#out{display:none;margin-top:22px}
-.stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-width:130px}
-.stat b{display:block;font-size:24px;line-height:1.1}
-.stat span{color:var(--muted);font-size:13px}
-.stat.review{background:var(--warn-bg);border-color:transparent}.stat.review b{color:var(--warn)}
-.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
-.tabs{display:flex;gap:4px}
-.tabs button{border-radius:7px 7px 0 0}
-.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chip{padding:3px 10px;border-radius:99px;font-size:13px}
-.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-th{position:sticky;top:0;background:var(--surface);z-index:1;box-shadow:0 1px 0 var(--line)}
-td.m,.m{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-word}
-.b{background:var(--del-bg);color:var(--del);text-decoration:line-through;padding:1px 4px;border-radius:4px}
-.a{background:var(--add-bg);color:var(--add);padding:1px 4px;border-radius:4px}
-.t{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);white-space:nowrap}
-.t.review{background:var(--warn-bg);color:var(--warn);font-weight:600}
-td.note{color:var(--muted);min-width:220px}
-.empty{padding:22px;text-align:center;color:var(--muted)}
-.flag td{background:var(--warn-bg)}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+label.opt{display:flex;gap:10px;align-items:flex-start;margin:7px 0;cursor:pointer;padding:9px 12px;border:1px solid var(--line);border-radius:10px}
+label.opt:has(input:checked){border-color:var(--accent);background:rgba(91,91,240,.08)}
+input[type=radio],input[type=checkbox]{accent-color:var(--accent);margin-top:3px}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 16px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+button:focus-visible,input:focus-visible+span,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff;font-weight:700;box-shadow:0 10px 22px -10px rgba(91,91,240,.9)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#err{display:none;margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--del-bg);color:var(--del);font-weight:700}
 details.panel{margin-top:16px}
-summary{cursor:pointer;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;margin-top:12px}
-.grid label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+summary{cursor:pointer;font-weight:700;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 18px;margin-top:14px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .grid label.row{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
-select,input[type=range]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px}
-input[type=range]{padding:0}
-#cols table{font-size:13px}#cols td,#cols th{padding:5px 8px}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px}
+input[type=range]{accent-color:var(--accent)}
+.how ol{margin:10px 0 0;padding-left:22px}.how li{margin:6px 0;color:var(--muted)}.how li b{color:var(--ink)}
+#out{display:none;margin-top:26px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow);border-top:4px solid var(--accent)}
+.stat:nth-child(2){border-top-color:var(--add)}.stat:nth-child(3){border-top-color:var(--accent2)}
+.stat b{display:block;font-size:32px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:13px}
+.stat.review{background:var(--warn-bg);border-top-color:#f59f00}.stat.review b{color:var(--warn)}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.tabs button{border:0;background:transparent;padding:8px 16px}
+.tabs button[aria-selected=true]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{padding:4px 12px;border-radius:99px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wrap{overflow:auto;max-height:540px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--surface);z-index:1;font-size:12px;color:var(--muted);box-shadow:0 1px 0 var(--line)}
+tbody tr:hover td{background:rgba(91,91,240,.06)}
+td.m,.m{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-word}
+.b{background:var(--del-bg);color:var(--del);text-decoration:line-through;padding:2px 6px;border-radius:6px}
+.a{background:var(--add-bg);color:var(--add);padding:2px 6px;border-radius:6px;font-weight:600}
+.t{font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(91,91,240,.12);color:var(--accent);white-space:nowrap;font-weight:600}
+.t.review{background:var(--warn-bg);color:var(--warn)}
+td.note{color:var(--muted);min-width:230px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.flag td{background:var(--warn-bg)}
+#cols table{font-size:13px}#cols td,#cols th{padding:6px 10px}
 .src{color:var(--muted);font-size:12px}
-.how ol{margin:8px 0 0;padding-left:20px}.how li{margin:4px 0}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.sw i{display:none}.sw b{animation:none;opacity:1}}
 </style>
 </head>
 <body>
-<main>
-  <h1>Messy CSV Cleaner</h1>
-  <p class="lead">Upload a CSV. Get back a cleaned file and a report that lists every single change, so nothing is altered silently.</p>
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>CSV Cleaner</div>
+      <h1>Turn messy CSVs into data you can <em>trust</em>.</h1>
+      <p class="lead">Upload a file. Get a cleaned CSV and a report that lists every single change, so nothing is altered silently.</p>
+      <div class="pills"><span>Every change logged</span><span>Ambiguous dates flagged</span><span>Works on files it has never seen</span></div>
+    </div>
+    <div class="morph" aria-hidden="true">
+      <div class="mrow head"><span>Name</span><span>Phone</span><span>Joined</span></div>
+      <div class="mrow"><span class="sw"><i>priya   sharma </i><b>Priya Sharma</b></span><span class="sw"><i>9876543210</i><b>+91 98765 43210</b></span><span class="sw"><i>03/04/2026</i><b>2026-04-03</b></span></div>
+      <div class="mrow"><span class="sw"><i>RAHUL VARMA</i><b>Rahul Verma</b></span><span class="sw"><i>098765 43211</i><b>+91 98765 43211</b></span><span class="sw"><i>April 13, 2026</i><b>2026-04-13</b></span></div>
+      <div class="mrow"><span class="sw"><i>anita d'souza</i><b>Anita D'Souza</b></span><span class="sw"><i>91 9123456780</i><b>+91 91234 56780</b></span><span class="sw"><i>5 Jan 26</i><b>2026-01-05</b></span></div>
+      <div class="mfoot">9 changes logged, 0 silent</div>
+    </div>
+  </div>
+</header>
 
+<main>
   <div class="top">
     <div class="panel">
       <div id="drop" tabindex="0" role="button" aria-label="Choose a CSV file">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
         <strong>Drop a CSV here, or click to choose one</strong>
         <span>Dates, phones, names, duplicates and blank rows are fixed automatically</span>
         <div id="fname"></div>
@@ -88,8 +131,8 @@ input[type=range]{padding:0}
     <div class="panel">
       <fieldset>
         <legend>Ambiguous dates like 03/04/2026</legend>
-        <label class="opt"><input type="radio" name="df" value="true" checked><span>Day first (DD/MM/YYYY) - 3 April 2026</span></label>
-        <label class="opt"><input type="radio" name="df" value="false"><span>Month first (MM/DD/YYYY) - 4 March 2026</span></label>
+        <label class="opt"><input type="radio" name="df" value="true" checked><span>Day first (DD/MM/YYYY): 3 April 2026</span></label>
+        <label class="opt"><input type="radio" name="df" value="false"><span>Month first (MM/DD/YYYY): 4 March 2026</span></label>
       </fieldset>
       <p class="hint">If other dates in the same column prove the order (like 13/04/2026), that order wins. Anything still unclear is flagged for review.</p>
       <div class="btns">
@@ -128,22 +171,23 @@ input[type=range]{padding:0}
     <summary>How it works</summary>
     <ol>
       <li><b>Read:</b> detect encoding (UTF-8 or Windows-1252) and the delimiter (, ; tab |). Blank rows are removed and logged.</li>
-      <li><b>Detect column types</b> from the header words first, then from the values themselves (so a column called "Reach me" full of emails is still treated as email). You can override any column after a run.</li>
-      <li><b>Dates:</b> parsed with explicit patterns (no guessing library). For a/b/yyyy, if any value in the column has a part above 12, that proves DD/MM or MM/DD for the whole column. Otherwise your chosen order is used and the row is flagged as ambiguous with both readings shown. Excel serial numbers, times and weekdays are handled.</li>
+      <li><b>Detect column types</b> from the header words first, then from the values themselves, so a column called "Reach me" full of emails is still treated as email. You can override any column after a run.</li>
+      <li><b>Dates:</b> parsed with explicit patterns. For a/b/yyyy, if any value in the column has a part above 12, that proves DD/MM or MM/DD for the whole column. Otherwise your chosen order is used and the row is flagged as ambiguous with both readings shown. Excel serial numbers, times and weekdays are handled.</li>
       <li><b>Phones:</b> strip punctuation, extensions and labels, then remove 0, 91, +91, 0091 and 091 prefixes. A valid Indian mobile has 10 digits starting with 6 to 9. Several numbers in one cell: the first valid one is kept.</li>
-      <li><b>Names:</b> tidy spacing and punctuation, apply your capitalisation. Names with the same first letter, same word count and similarity above your threshold are merged into the most frequent spelling (difflib ratio).</li>
+      <li><b>Names:</b> tidy spacing and punctuation, apply your capitalisation. Names with the same first letter, same word count and similarity above your threshold are merged into the most frequent spelling.</li>
       <li><b>Duplicates</b> are found after cleaning, so "PRIYA SHARMA / 9876543210" and "priya sharma / +91 98765 43210" match. A serial-number column is ignored.</li>
       <li><b>Report:</b> every change is logged with its CSV row, column, before, after and the reason. Nothing is changed silently.</li>
     </ol>
   </details>
+
   <div id="err" role="alert"></div>
 
   <section id="out" aria-live="polite">
     <div class="stats" id="stats"></div>
-    <details class="panel" id="colbox" style="margin:0 0 14px">
+    <details class="panel" id="colbox" style="margin:0 0 16px">
       <summary>Columns: detected types and per-column rules</summary>
       <p class="hint">Wrong guess? Change the type, tick "must be filled" to remove rows where it is empty, or choose which columns decide a duplicate. Then press Apply and re-run.</p>
-      <div class="wrap" id="cols" style="margin-top:10px"></div>
+      <div class="wrap" id="cols" style="margin-top:12px"></div>
       <div class="btns"><button class="primary" id="rerun2">Apply and re-run</button></div>
     </details>
     <div class="bar">
